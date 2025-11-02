@@ -1,9 +1,13 @@
-import { Link } from "react-router-dom";
+import { NavLink } from "react-router-dom";
 import { useState } from "react";
 import { Menu, X, Heart } from "lucide-react";
 
 export const Navbar = () => {
   const [open, setOpen] = useState(false);
+
+  // Tailwind classes for active and default links
+  const linkClass = "hover:ring hover:px-4 hover:bg-blue-200 transition";
+  const activeClass = "text-blue-600 font-bold";
 
   return (
     <nav className="bg-gray-100 text-gray-800 px-10 py-2 flex items-center justify-between sticky top-0 z-50 border-b">
@@ -14,36 +18,60 @@ export const Navbar = () => {
 
       {/* Desktop Menu */}
       <div className="hidden md:flex space-x-8 text-lg">
-        <Link to="/" className="hover:ring hover:px-4 hover:bg-blue-200 hover:text-gray-800 transition">Home</Link>
-        <Link to="/add" className="hover:ring hover:px-4 hover:bg-blue-200 hover:text-gray-800 transition">Sell Product</Link>
-        <Link to="/about" className="hover:ring hover:px-4 hover:bg-blue-200 hover:text-gray-800 transition">About</Link>
-        <Link to="/contact" className="hover:ring hover:px-4 hover:bg-blue-200 hover:text-gray-800 transition">Contact</Link>
-
-        {/* ✅ Wishlist Button */}
-        <Link to="/wishlist" className="hover:ring hover:px-4 hover:bg-red-200 text-red-600 flex items-center gap-1 transition">
+        <NavLink 
+          to="/" 
+          className={({ isActive }) => isActive ? activeClass : linkClass}
+        >
+          Home
+        </NavLink>
+          <NavLink 
+          to="/About" 
+          className={({ isActive }) => isActive ? activeClass : linkClass}
+        >
+          About
+        </NavLink>
+          <NavLink 
+          to="/contact" 
+          className={({ isActive }) => isActive ? activeClass : linkClass}
+        >
+          Contact
+        </NavLink>
+        <NavLink 
+          to="/add" 
+          className={({ isActive }) => isActive ? activeClass : linkClass}
+        >
+          Sell Product
+        </NavLink>
+        <NavLink 
+          to="/wishlist" 
+          className={({ isActive }) => isActive ? "text-red-600 font-bold flex items-center gap-1" : "flex items-center gap-1 " + linkClass}
+        >
           <Heart size={20} /> Wishlist
-        </Link>
+        </NavLink>
       </div>
 
       {/* Mobile Menu Toggle */}
-      <button onClick={() => setOpen(!open)} className="md:hidden">
+      <button 
+        onClick={() => setOpen(!open)} 
+        className="md:hidden"
+        aria-label="Toggle menu"
+      >
         {open ? <X size={28} /> : <Menu size={28} />}
       </button>
 
       {/* Mobile Menu */}
-      {open && (
-        <div className="absolute top-16 left-0 w-full bg-gray-200 text-black flex flex-col text-center py-4 space-y-4 md:hidden">
-          <Link to="/" onClick={() => setOpen(false)}>Home</Link>
-          <Link to="/add" onClick={() => setOpen(false)}>Sell Product</Link>
-          <Link to="/about" onClick={() => setOpen(false)}>About</Link>
-          <Link to="/contact" onClick={() => setOpen(false)}>Contact</Link>
+      <div className={`absolute top-16 left-0 w-full bg-gray-200 text-black flex flex-col text-center py-4 space-y-4 md:hidden transition-all duration-300 overflow-hidden ${open ? 'max-h-96' : 'max-h-0'}`}>
+        <NavLink to="/" onClick={() => setOpen(false)} className={linkClass}>
+          Home
+        </NavLink>
+        <NavLink to="/add" onClick={() => setOpen(false)} className={linkClass}>
+          Sell Product
+        </NavLink>
+        <NavLink to="/wishlist" onClick={() => setOpen(false)} className="text-red-600 font-semibold">
+          ♥ Wishlist
+        </NavLink>
+      </div>
 
-          {/* ✅ Wishlist Mobile */}
-          <Link to="/wishlist" onClick={() => setOpen(false)} className="text-red-600 font-semibold">
-            ♥ Wishlist
-          </Link>
-        </div>
-      )}
     </nav>
   );
 };

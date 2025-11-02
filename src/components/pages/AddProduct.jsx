@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-export const AddProduct = ({ setProductList, auth }) => {
+export const AddProduct = ({ setProductList }) => {
   const [form, setForm] = useState({
     name: "",
     price: "",
@@ -14,184 +14,122 @@ export const AddProduct = ({ setProductList, auth }) => {
 
   const [errors, setErrors] = useState({});
 
-  // Handle image files
+  // Handle input change
+  const handleChange = (e) => {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  // Handle file input
   const handleFiles = (e) => {
-    const files = Array.from(e.target.files).slice(0, 4);
-    Promise.all(
-      files.map(
-        (file) =>
-          new Promise((res, rej) => {
-            const reader = new FileReader();
-            reader.onload = () => res(reader.result);
-            reader.onerror = rej;
-            reader.readAsDataURL(file);
-          })
-      )
-    )
-      .then((results) => setForm((f) => ({ ...f, images: results })))
-      .catch(() => alert("Image read error"));
+    setForm({ ...form, images: Array.from(e.target.files).map(file => URL.createObjectURL(file)) });
   };
 
-  // Validate form
-  const validate = () => {
-    const newErrors = {};
-
-    if (!form.name.trim()) newErrors.name = "Product name is required";
-    else if (!/^[a-zA-Z\s]{1,30}$/.test(form.name))
-      newErrors.name = "Product name must contain letters only (max 30)";
-
-    if (!form.price.trim()) newErrors.price = "Price is required";
-    else if (!/^\d+$/.test(form.price) || parseInt(form.price) <= 0)
-      newErrors.price = "Price must be a positive number";
-
-    if (!form.seller.trim()) newErrors.seller = "Seller name is required";
-    else if (!/^[a-zA-Z\s]{1,30}$/.test(form.seller))
-      newErrors.seller = "Seller name must contain letters only (max 30)";
-
-    if (!form.contact.trim()) newErrors.contact = "Contact number is required";
-    else if (!/^\d{1,10}$/.test(form.contact))
-      newErrors.contact = "Contact must be numeric (max 10 digits)";
-
-    if (!form.city.trim()) newErrors.city = "City is required";
-    else if (!/^[a-zA-Z\s]{1,30}$/.test(form.city))
-      newErrors.city = "City must contain letters only (max 30)";
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const submit = (e) => {
+  // Handle submit
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
 
-    const newProduct = { id: Date.now(), ...form };
-    setProductList((prev) => [newProduct, ...prev]);
-    alert("Product added successfully!");
-
-    // Reset form
-    setForm({
-      name: "",
-      price: "",
-      description: "",
-      city: "",
-      category: "Mobile",
-      seller: "",
-      contact: "",
-      images: []
+    // Basic validation
+    let newErrors = {};
+    ["name","price","city","category","seller","contact"].forEach(field => {
+      if (!form[field]) newErrors[field] = "Required";
     });
-    setErrors({});
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      return;
+    }
+
+    try {
+      const res = await fetch("http://localhost:5000/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form)
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || "Add failed");
+
+      // Update Home product list
+      setProductList(prev => [...prev, data]);
+
+      alert("Product added successfully!");
+      setForm({
+        name: "",
+        price: "",
+        description: "",
+        city: "",
+        category: "Mobile",
+        seller: "",
+        contact: "",
+        images: []
+      });
+      setErrors({});
+    } catch (err) {
+      alert("Failed to add product: " + err.message);
+    }
   };
 
   return (
-    <form
-      className="max-w-lg mx-auto mt-4 p-4 bg-white rounded shadow"
-      onSubmit={submit}
-    >
-      {/* Product Name */}
-      <input
-        className="border p-2 w-full mb-1"
-        type="text"
-        placeholder="Product name"
-        value={form.name}
-        onChange={(e) => {
-          const val = e.target.value;
-          if (/^[a-zA-Z\s]*$/.test(val)) setForm({ ...form, name: val });
-        }}
-      />
-      {errors.name && <div className="text-red-500 mb-2">{errors.name}</div>}
+    <div className="bg-gray-50 min-h-screen p-6">
+      <h2 className="text-2xl font-bold mb-4">Add Your Product</h2>
+      <form onSubmit={handleSubmit} className="bg-white p-6 rounded shadow-md space-y-4">
+        <div>
+          <label>Name</label>
+          <input type="text" name="name" value={form.name} onChange={handleChange} className="border p-2 w-full rounded" />
+          {errors.name && <span className="text-red-500 text-sm">{errors.name}</span>}
+        </div>
 
-      {/* Price */}
-      <input
-        className="border p-2 w-full mb-1"
-        type="text"
-        placeholder="Price"
-        value={form.price}
-        onChange={(e) => {
-          const val = e.target.value;
-          if (/^\d*$/.test(val)) setForm({ ...form, price: val });
-        }}
-      />
-      {errors.price && <div className="text-red-500 mb-2">{errors.price}</div>}
+        <div>
+          <label>Price</label>
+          <input type="number" name="price" value={form.price} onChange={handleChange} className="border p-2 w-full rounded" />
+          {errors.price && <span className="text-red-500 text-sm">{errors.price}</span>}
+        </div>
 
-      {/* Category */}
-      <select
-        className="border p-2 w-full mb-2"
-        value={form.category}
-        onChange={(e) => setForm({ ...form, category: e.target.value })}
-      >
-        <option>Mobile</option>
-        <option>Bike</option>
-        <option>Car</option>
-        <option>Laptop</option>
-        <option>Cycle</option>
-      </select>
+        <div>
+          <label>Description</label>
+          <textarea name="description" value={form.description} onChange={handleChange} className="border p-2 w-full rounded" />
+        </div>
 
-      {/* City */}
-      <input
-        className="border p-2 w-full mb-1"
-        type="text"
-        placeholder="City"
-        value={form.city}
-        onChange={(e) => {
-          const val = e.target.value;
-          if (/^[a-zA-Z\s]*$/.test(val)) setForm({ ...form, city: val });
-        }}
-      />
-      {errors.city && <div className="text-red-500 mb-2">{errors.city}</div>}
+        <div>
+          <label>City</label>
+          <input type="text" name="city" value={form.city} onChange={handleChange} className="border p-2 w-full rounded" />
+          {errors.city && <span className="text-red-500 text-sm">{errors.city}</span>}
+        </div>
 
-      {/* Seller */}
-      <input
-        className="border p-2 w-full mb-1"
-        type="text"
-        placeholder="Seller name"
-        value={form.seller}
-        onChange={(e) => {
-          const val = e.target.value;
-          if (/^[a-zA-Z\s]*$/.test(val)) setForm({ ...form, seller: val });
-        }}
-      />
-      {errors.seller && <div className="text-red-500 mb-2">{errors.seller}</div>}
+        <div>
+          <label>Category</label>
+          <select name="category" value={form.category} onChange={handleChange} className="border p-2 w-full rounded">
+            <option value="Mobile">Mobile</option>
+            <option value="Bike">Bike</option>
+            <option value="Car">Car</option>
+            <option value="Laptop">Laptop</option>
+            <option value="Furniture">Furniture</option>
+            <option value="Cycle">Cycle</option>
+            <option value="Scooty">Scooty</option>
+            <option value="Electronics">Electronics</option>
+          </select>
+        </div>
 
-      {/* Contact */}
-      <input
-        className="border p-2 w-full mb-1"
-        type="text"
-        placeholder="Contact number"
-        value={form.contact}
-        onChange={(e) => {
-          const val = e.target.value;
-          if (/^\d{0,10}$/.test(val)) setForm({ ...form, contact: val });
-        }}
-      />
-      {errors.contact && <div className="text-red-500 mb-2">{errors.contact}</div>}
+        <div>
+          <label>Seller</label>
+          <input type="text" name="seller" value={form.seller} onChange={handleChange} className="border p-2 w-full rounded" />
+          {errors.seller && <span className="text-red-500 text-sm">{errors.seller}</span>}
+        </div>
 
-      {/* Description */}
-      <textarea
-        className="border p-2 w-full mb-2"
-        placeholder="Description"
-        value={form.description}
-        onChange={(e) => setForm({ ...form, description: e.target.value })}
-      />
+        <div>
+          <label>Contact</label>
+          <input type="text" name="contact" value={form.contact} onChange={handleChange} className="border p-2 w-full rounded" />
+          {errors.contact && <span className="text-red-500 text-sm">{errors.contact}</span>}
+        </div>
 
-      {/* Images */}
-      <input
-        type="file"
-        accept="image/*"
-        multiple
-        className="mb-2"
-        onChange={handleFiles}
-      />
+        <div>
+          <label>Images</label>
+          <input type="file" multiple onChange={handleFiles} className="border p-2 w-full rounded" />
+        </div>
 
-      {/* Image Preview */}
-      <div className="flex gap-2 mb-2">
-        {form.images.map((img, i) => (
-          <img key={i} src={img} className="h-20 w-20 object-cover rounded" />
-        ))}
-      </div>
-
-      <button className="bg-blue-500 text-white w-full py-2 rounded hover:bg-blue-700">
-        Add Product
-      </button>
-    </form>
+        <button type="submit" className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">
+          Add Product
+        </button>
+      </form>
+    </div>
   );
 };
