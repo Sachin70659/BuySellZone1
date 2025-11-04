@@ -22,39 +22,43 @@ export const App = () => {
   return (
     <Router>
       <Navbar />
-      <Routes>
-        <Route
-          path="/"
-          element={
-            <Home
-              productList={productList}
-              setProductList={setProductList}
-              wishlist={wishlist}
-              setWishlist={setWishlist}
-            />
-          }
-        />
-        <Route path="/add" element={<AddProduct />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
-        
-        <Route path="/product/:id" element={<ProductDetails productList={productList} />} />
-        <Route
-          path="/wishlist"
-          element={
-            <div className="grid grid-cols-2 gap-4">
-              {wishlist.map(product => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  wishlist={wishlist}
-                  setWishlist={setWishlist}
-                />
-              ))}
-            </div>
-          }
-        />
-      </Routes>
+     <Routes>
+  <Route
+    path="/"
+    element={
+      <Home
+        productList={productList}
+        setProductList={setProductList}
+        wishlist={wishlist}
+        setWishlist={setWishlist}
+      />
+    }
+  />
+  
+  {/* ✅ Pass setProductList here */}
+  <Route path="/add" element={<AddProduct setProductList={setProductList} />} />
+
+  <Route path="/about" element={<About />} />
+  <Route path="/contact" element={<Contact />} />
+  <Route path="/product/:id" element={<ProductDetails productList={productList} />} />
+  
+  <Route
+    path="/wishlist"
+    element={
+      <div className="grid grid-cols-2 gap-4">
+        {wishlist.map(product => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            wishlist={wishlist}
+            setWishlist={setWishlist}
+          />
+        ))}
+      </div>
+    }
+  />
+</Routes>
+
     <WhatsappButton />
     <Footer/>
     </Router>

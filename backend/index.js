@@ -6,7 +6,7 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// ✅ Default products (15 sample products)
+// ✅ Default products (Backup list)
 const defaultProducts = [
   { id: 1, name: "Hero Splendor", price: 8000, description: "Good mileage.", city: "Kanpur", category: "Bike", seller: "Raman", contact: "9876543210" },
   { id: 2, name: "Honda Activa", price: 28000, description: "Well maintained scooty.", city: "Lucknow", category: "Scooty", seller: "Deepak", contact: "9900123456" },
@@ -27,69 +27,95 @@ const defaultProducts = [
 
 let db;
 
-// ✅ Connect to MySQL
+// ✅ Connect Database
 const initDB = async () => {
   try {
     db = await mysql.createConnection({
       host: "localhost",
       user: "root",
       password: "",
-      database: "buysellzone"
+      database: "buysellzone",
     });
     console.log("✅ Database Connected Successfully");
   } catch (err) {
-    console.error("❌ DB Connection Failed. Using default data.", err);
+    console.log("❌ DB Connection Failed → Using default data");
     db = null;
   }
 };
 
 await initDB();
 
-// ✅ GET /products
+// ✅ FIX → Root page response (Stops "<!DOCTYPE" JSON error)
+app.get("/", (req, res) => {
+  res.send("✅ Backend is live and working!");
+});
+
+// ✅ Get Products
 app.get("/products", async (req, res) => {
   try {
     if (!db) return res.json(defaultProducts);
 
     const [rows] = await db.execute("SELECT * FROM products");
-    if (!rows.length) return res.json(defaultProducts);
-    res.json(rows);
+    res.json(rows.length ? rows : defaultProducts);
   } catch (err) {
-    console.error(err);
     res.status(500).json({ message: "Server Error", error: err.message });
   }
 });
 
-// ✅ DELETE /products/:id
+// ✅ Add Product
+app.post("/products", async (req, res) => {
+  const { name, price, description, city, category, seller, contact, images = [] } = req.body;
+
+  try {
+    if (!db) {
+      return res.json({ id: Date.now(), name, price, description, city, category, seller, contact, images });
+    }
+
+    const [result] = await db.execute(
+      "INSERT INTO products (name, price, description, city, category, seller, contact, images) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [name, price, description, city, category, seller, contact, JSON.stringify(images)]
+    );
+
+    res.json({ id: result.insertId, name, price, description, city, category, seller, contact, images });
+
+  } catch (err) {
+    res.status(500).json({ message: "Add product failed", error: err.message });
+  }
+});
+
+// ✅ Delete Product
 app.delete("/products/:id", async (req, res) => {
-  const id = req.params.id;
   try {
     if (!db) return res.json({ message: "Cannot delete default data." });
-    await db.execute("DELETE FROM products WHERE id=?", [id]);
+
+    await db.execute("DELETE FROM products WHERE id=?", [req.params.id]);
     res.json({ message: "Product deleted successfully" });
+
   } catch (err) {
-    console.error(err);
     res.status(500).json({ message: "Delete failed", error: err.message });
   }
 });
 
-// ✅ PUT /products/:id
+// ✅ Update Product
 app.put("/products/:id", async (req, res) => {
-  const id = req.params.id;
   const { name, price, description, city, category, seller, contact } = req.body;
+
   try {
     if (!db) return res.json({ message: "Cannot update default data." });
+
     await db.execute(
       "UPDATE products SET name=?, price=?, description=?, city=?, category=?, seller=?, contact=? WHERE id=?",
-      [name, price, description, city, category, seller, contact, id]
+      [name, price, description, city, category, seller, contact, req.params.id]
     );
+
     res.json({ message: "Product updated successfully" });
+
   } catch (err) {
-    console.error(err);
     res.status(500).json({ message: "Update failed", error: err.message });
   }
 });
 
-// ✅ Start server
+// ✅ Start Server
 app.listen(5000, () => {
-  console.log("🚀 Server running at http://localhost:5000");
+  console.log("🚀 Server Running → http://localhost:5000");
 });

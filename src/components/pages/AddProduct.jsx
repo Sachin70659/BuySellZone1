@@ -19,39 +19,43 @@ export const AddProduct = ({ setProductList }) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  // Handle file input
+  // Handle file input (temporary preview)
   const handleFiles = (e) => {
     setForm({ ...form, images: Array.from(e.target.files).map(file => URL.createObjectURL(file)) });
   };
 
-  // Handle submit
+  // Handle form submit
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // Basic validation
+    // Validation
     let newErrors = {};
-    ["name","price","city","category","seller","contact"].forEach(field => {
+    ["name", "price", "city", "category", "seller", "contact"].forEach(field => {
       if (!form[field]) newErrors[field] = "Required";
     });
+
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
       return;
     }
 
+    // ✅ Now backend request inside try block
     try {
       const res = await fetch("http://localhost:5000/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form)
+        body: JSON.stringify(form),
       });
 
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || "Add failed");
 
-      // Update Home product list
+      // Update list
       setProductList(prev => [...prev, data]);
 
-      alert("Product added successfully!");
+      alert("✅ Product added successfully!");
+
+      // Clear form
       setForm({
         name: "",
         price: "",
@@ -63,15 +67,18 @@ export const AddProduct = ({ setProductList }) => {
         images: []
       });
       setErrors({});
+
     } catch (err) {
-      alert("Failed to add product: " + err.message);
+      alert("❌ Failed to add product: " + err.message);
     }
   };
 
   return (
     <div className="bg-gray-50 min-h-screen p-6">
       <h2 className="text-2xl font-bold mb-4">Add Your Product</h2>
+
       <form onSubmit={handleSubmit} className="bg-white p-6 rounded shadow-md space-y-4">
+
         <div>
           <label>Name</label>
           <input type="text" name="name" value={form.name} onChange={handleChange} className="border p-2 w-full rounded" />
@@ -129,6 +136,7 @@ export const AddProduct = ({ setProductList }) => {
         <button type="submit" className="bg-green-500 text-white px-4 py-2 rounded hover:bg-green-600">
           Add Product
         </button>
+
       </form>
     </div>
   );
